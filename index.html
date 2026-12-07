@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ドッグカフェ メニュー原価・粗利シミュレーター</title>
+  <style>
+    :root {
+      --bg: #f6f3ee;
+      --card: #ffffff;
+      --ink: #231f1c;
+      --muted: #6c6259;
+      --line: #e4ddd3;
+      --accent: #7c4d2b;
+      --accent-soft: #f3e8de;
+      --good: #1f7a4c;
+      --good-bg: #e7f5ee;
+      --warn: #b4690e;
+      --warn-bg: #fef4e6;
+      --bad: #b42318;
+      --bad-bg: #feeceb;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0 0 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .wrap {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    header {
+      background: linear-gradient(135deg, #5c371d, #8c5832);
+      color: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(35, 31, 28, 0.1);
+    }
+
+    header h1 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      line-height: 1.3;
+    }
+
+    header p {
+      margin: 0;
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(35, 31, 28, 0.04);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .presets {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--line);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .preset-btn:active {
+      transform: scale(0.98);
+    }
+
+    .field {
+      margin-bottom: 11px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      font-size: 16px;
+      padding: 10px 12px;
+      border: 1px solid #d5cbc0;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+    }
+
+    textarea {
+      font-size: 14px;
+      min-height: 70px;
+      resize: vertical;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      border-color: var(--accent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .kpi-box {
+      background: #faf7f2;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .kpi {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .kpi-val {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .badge-good {
+      color: var(--good);
+      background: var(--good-bg);
+    }
+
+    .badge-warn {
+      color: var(--warn);
+      background: var(--warn-bg);
+    }
+
+    .badge-bad {
+      color: var(--bad);
+      background: var(--bad-bg);
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button.primary {
+      grid-column: span 2;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid #d5cbc0;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button.danger {
+      background: #fff;
+      color: var(--bad);
+      border: 1px solid #f2c4c0;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(0.99);
+    }
+
+    .menu-item {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+
+    .menu-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .menu-name {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .menu-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .menu-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .menu-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      padding: 18px 8px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      background: #231f1c;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>🐾 ドッグカフェ 原価・粗利シミュレーター</h1>
+      <p>歩留まり・廃棄ロス・免税事業者向け税込計算に対応</p>
+    </header>
+
+    <section class="card">
+      <div class="card-title">
+        <span>メニュー原価計算・登録</span>
+        <span id="judgeBadge" class="badge badge-good">適正</span>
+      </div>
+
+      <div class="presets">
+        <button type="button" class="preset-btn" data-preset="dog_plate">🐶 わんちゃんプレート</button>
+        <button type="button" class="preset-btn" data-preset="dog_cake">🍰 ヤギミルクケーキ</button>
+        <button type="button" class="preset-btn" data-preset="human_lunch">☕ 飼い主ランチ</button>
+      </div>
+
+      <div class="field">
+        <label for="menuName">メニュー名</label>
+        <input id="menuName" type="text" placeholder="例：鶏むね肉と野菜のわんちゃんプレート" />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="category">区分</label>
+          <select id="category">
+            <option value="わんちゃんフード・おやつ">わんちゃんフード・おやつ</option>
+            <option value="わんちゃんドリンク・ケーキ">わんちゃんドリンク・ケーキ</option>
+            <option value="飼い主フード・スイーツ">飼い主フード・スイーツ</option>
+            <option value="飼い主ドリンク">飼い主ドリンク</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="sellingPrice">販売価格（税込・円）</label>
+          <input id="sellingPrice" type="number" inputmode="numeric" min="0" step="10" value="980" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="rawCost">仕入原価（1食分・円）</label>
+          <input id="rawCost" type="number" inputmode="numeric" min="0" step="1" value="220" />
+          <div class="hint">食材・包材・トッピング等の合計</div>
+        </div>
+
+        <div class="field">
+          <label for="yieldRate">歩留まり率（％）</label>
+          <input id="yieldRate" type="number" inputmode="numeric" min="1" max="100" step="1" value="85" />
+          <div class="hint">下処理後に使える割合（例：85%）</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="lossRate">廃棄・ロス率（％）</label>
+          <input id="lossRate" type="number" inputmode="numeric" min="0" max="90" step="1" value="5" />
+          <div class="hint">作り置き廃棄・提供ミス等の見込み</div>
+        </div>
+
+        <div class="field">
+          <label for="taxMode">消費税の扱い</label>
+          <select id="taxMode">
+            <option value="exempt">免税事業者（税込売価 − 税込原価）</option>
+            <option value="tax10">課税事業者（10%換算目安）</option>
+            <option value="tax8">課税事業者（軽減8%換算目安）</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="memo">メモ（アレルギー配慮・原価メモなど）</label>
+        <textarea id="memo" placeholder="例：鶏肉は茹で汁も活用。小型犬〜中型犬向けサイズ。"></textarea>
+      </div>
+
+      <div class="kpi-box">
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">実質原価（歩留まり・ロス反映）</div>
+            <div class="kpi-val" id="effectiveCost">0円</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">粗利益額</div>
+            <div class="kpi-val" id="grossProfit">0円</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">原価率</div>
+            <div class="kpi-val" id="costRate">0.0%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">粗利率</div>
+            <div class="kpi-val" id="profitRate">0.0%</div>
+          </div>
+        </div>
+        <div class="hint" id="judgeNote" style="margin-top:8px;">
+          目安：原価率30%以下は良好、30〜38%は注意、38%超は価格や原価の見直しを検討してください。
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="primary" id="saveBtn">このメニューを保存する</button>
+        <button type="button" class="secondary" id="clearFormBtn">入力をリセット</button>
+        <button type="button" class="secondary" id="exportCsvBtn">CSV出力</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title">
+        <span>保存済みメニュー一覧（<span id="savedCount">0</span>件）</span>
+        <button type="button" class="danger" id="clearAllBtn">全削除</button>
+      </div>
+      <div id="menuList" class="empty">まだメニューが保存されていません。上のフォームから保存してください。</div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "dog_cafe_cost_simulator_items_v1";
+
+    const PRESETS = {
+      dog_plate: {
+        menuName: "わんちゃん手作りプレート",
+        category: "わんちゃんフード・おやつ",
+        sellingPrice: 980,
+        rawCost: 210,
+        yieldRate: 85,
+        lossRate: 5,
+        taxMode: "exempt",
+        memo: "ささみ・かぼちゃ・にんじん。茹で汁も少量添えて満足度アップ。"
+      },
+      dog_cake: {
+        menuName: "ヤギミルクとさつまいものミニケーキ",
+        category: "わんちゃんドリンク・ケーキ",
+        sellingPrice: 680,
+        rawCost: 140,
+        yieldRate: 90,
+        lossRate: 8,
+        taxMode: "exempt",
+        memo: "誕生日・記念日向け。冷凍ストックを活用してロス抑制。"
+      },
+      human_lunch: {
+        menuName: "テラス席の自家製キーマカレーランチ",
+        category: "飼い主フード・スイーツ",
+        sellingPrice: 1380,
+        rawCost: 340,
+        yieldRate: 92,
+        lossRate: 5,
+        taxMode: "exempt",
+        memo: "愛犬同伴でも注文しやすいワンプレート提供。"
+      }
+    };
+
+    const el = {
+      menuName: document.getElementById("menuName"),
+      category: document.getElementById("category"),
+      sellingPrice: document.getElementById("sellingPrice"),
+      rawCost: document.getElementById("rawCost"),
+      yieldRate: document.getElementById("yieldRate"),
+      lossRate: document.getElementById("lossRate"),
+      taxMode: document.getElementById("taxMode"),
+      memo: document.getElementById("memo"),
+      effectiveCost: document.getElementById("effectiveCost"),
+      grossProfit: document.getElementById("grossProfit"),
+      costRate: document.getElementById("costRate"),
+      profitRate: document.getElementById("profitRate"),
+      judgeBadge: document.getElementById("judgeBadge"),
+      judgeNote: document.getElementById("judgeNote"),
+      saveBtn: document.getElementById("saveBtn"),
+      clearFormBtn: document.getElementById("clearFormBtn"),
+      exportCsvBtn: document.getElementById("exportCsvBtn"),
+      clearAllBtn: document.getElementById("clearAllBtn"),
+      savedCount: document.getElementById("savedCount"),
+      menuList: document.getElementById("menuList"),
+      toast: document.getElementById("toast")
+    };
+
+    let items = loadItems();
+
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add("show");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        el.toast.classList.remove("show");
+      }, 1800);
+    }
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveItemsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (e) {
+        showToast("保存領域にアクセスできませんでした");
+      }
+    }
+
+    function getFormData() {
+      const sellingPrice = Math.max(0, Number(el.sellingPrice.value) || 0);
+      const rawCost = Math.max(0, Number(el.rawCost.value) || 0);
+      const yieldRate = Math.min(100, Math.max(1, Number(el.yieldRate.value) || 100));
+      const lossRate = Math.min(90, Math.max(0, Number(el.lossRate.value) || 0));
+      const taxMode = el.taxMode.value;
+
+      return {
+        menuName: el.menuName.value.trim(),
+        category: el.category.value,
+        sellingPrice,
+        rawCost,
+        yieldRate,
+        lossRate,
+        taxMode,
+        memo: el.memo.value.trim()
+      };
+    }
+
+    function calculateMetrics(data) {
+      const yieldFactor = data.yieldRate / 100;
+      const lossFactor = 1 / Math.max(0.1, 1 - data.lossRate / 100);
+      let effectiveCost = (data.rawCost / yieldFactor) * lossFactor;
+      let effectivePrice = data.sellingPrice;
+
+      if (data.taxMode === "tax10") {
+        effectivePrice = data.sellingPrice / 1.1;
+        effectiveCost = effectiveCost / 1.1;
+      } else if (data.taxMode === "tax8") {
+        effectivePrice = data.sellingPrice / 1.08;
+        effectiveCost = effectiveCost / 1.08;
+      }
+
+      const grossProfit = effectivePrice - effectiveCost;
+      const costRate = effectivePrice > 0 ? (effectiveCost / effectivePrice) * 100 : 0;
+      const profitRate = effectivePrice > 0 ? (grossProfit / effectivePrice) * 100 : 0;
+
+      return {
+        effectiveCost,
+        grossProfit,
+        costRate,
+        profitRate
+      };
+    }
+
+    function formatYen(val) {
+      return `${Math.round(val).toLocaleString("ja-JP")}円`;
+    }
+
+    function updateCalculation() {
+      const data = getFormData();
+      const m = calculateMetrics(data);
+
+      el.effectiveCost.textContent = formatYen(m.effectiveCost);
+      el.grossProfit.textContent = formatYen(m.grossProfit);
+      el.costRate.textContent = `${m.costRate.toFixed(1)}%`;
+      el.profitRate.textContent = `${m.profitRate.toFixed(1)}%`;
+
+      el.judgeBadge.classList.remove("badge-good", "badge-warn", "badge-bad");
+      if (data.sellingPrice <= 0) {
+        el.judgeBadge.classList.add("badge-warn");
+        el.judgeBadge.textContent = "価格未入力";
+        el.judgeNote.textContent = "販売価格を入力すると原価率・粗利率が判定されます。";
+      } else if (m.costRate <= 30) {
+        el.judgeBadge.classList.add("badge-good");
+        el.judgeBadge.textContent = "適正（優良）";
+        el.judgeNote.textContent = "原価率30%以下で良好な水準です。提供オペレーションやロス管理も維持しましょう。";
+      } else if (m.costRate <= 38) {
+        el.judgeBadge.classList.add("badge-warn");
+        el.judgeBadge.textContent = "やや注意";
+        el.judgeNote.textContent = "原価率30〜38%です。歩留まり改善やトッピング・セット価格で調整余地を確認しましょう。";
+      } else {
+        el.judgeBadge.classList.add("badge-bad");
+        el.judgeBadge.textContent = "要見直し";
+        el.judgeNote.textContent = "原価率38%超です。売価設定、仕入先・ポーション量、廃棄ロスの見直しを検討してください。";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderList() {
+      el.savedCount.textContent = items.length;
+      if (items.length === 0) {
+        el.menuList.className = "empty";
+        el.menuList.textContent = "まだメニューが保存されていません。上のフォームから保存してください。";
+        return;
+      }
+
+      el.menuList.className = "";
+      el.menuList.innerHTML = items.map((item, idx) => {
+        const m = calculateMetrics(item);
+        const badgeClass = m.costRate <= 30 ? "badge-good" : (m.costRate <= 38 ? "badge-warn" : "badge-bad");
+        const badgeText = m.costRate <= 30 ? "適正" : (m.costRate <= 38 ? "注意" : "要見直し");
+        return `
+          <div class="menu-item">
+            <div class="menu-top">
+              <div>
+                <div class="menu-name">${escapeHtml(item.menuName || "名称未設定メニュー")}</div>
+                <div class="menu-meta">${escapeHtml(item.category)} ／ 売価 ${formatYen(item.sellingPrice)}</div>
+              </div>
+              <span class="badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <div class="menu-stats">
+              <span>実質原価: ${formatYen(m.effectiveCost)}</span>
+              <span>粗利: ${formatYen(m.grossProfit)}</span>
+              <span>原価率: ${m.costRate.toFixed(1)}%</span>
+              <span>歩留まり: ${item.yieldRate}% / ロス: ${item.lossRate}%</span>
+            </div>
+            ${item.memo ? `<div class="hint" style="margin-bottom:8px;">${escapeHtml(item.memo)}</div>` : ""}
+            <div class="menu-actions">
+              <button type="button" class="secondary" data-load="${idx}">読込</button>
+              <button type="button" class="danger" data-delete="${idx}">削除</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function applyPreset(key) {
+      const p = PRESETS[key];
+      if (!p) return;
+      el.menuName.value = p.menuName;
+      el.category.value = p.category;
+      el.sellingPrice.value = p.sellingPrice;
+      el.rawCost.value = p.rawCost;
+      el.yieldRate.value = p.yieldRate;
+      el.lossRate.value = p.lossRate;
+      el.taxMode.value = p.taxMode;
+      el.memo.value = p.memo;
+      updateCalculation();
+      showToast("プリセットを読み込みました");
+    }
+
+    function resetForm() {
+      el.menuName.value = "";
+      el.category.value = "わんちゃんフード・おやつ";
+      el.sellingPrice.value = "980";
+      el.rawCost.value = "220";
+      el.yieldRate.value = "85";
+      el.lossRate.value = "5";
+      el.taxMode.value = "exempt";
+      el.memo.value = "";
+      updateCalculation();
+    }
+
+    function exportCsv() {
+      if (items.length === 0) {
+        showToast("出力する保存データがありません");
+        return;
+      }
+      const headers = [
+        "メニュー名", "区分", "販売価格(円)", "仕入原価(円)",
+        "歩留まり率(%)", "廃棄ロス率(%)", "税区分",
+        "実質原価(円)", "粗利益額(円)", "原価率(%)", "粗利率(%)", "メモ"
+      ];
+      const rows = items.map(item => {
+        const m = calculateMetrics(item);
+        return [
+          item.menuName,
+          item.category,
+          item.sellingPrice,
+          item.rawCost,
+          item.yieldRate,
+          item.lossRate,
+          item.taxMode,
+          Math.round(m.effectiveCost),
+          Math.round(m.grossProfit),
+          m.costRate.toFixed(1),
+          m.profitRate.toFixed(1),
+          item.memo || ""
+        ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
+      });
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + [headers.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "dog_cafe_menu_cost.csv";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("CSVを出力しました");
+    }
+
+    [el.menuName, el.category, el.sellingPrice, el.rawCost, el.yieldRate, el.lossRate, el.taxMode, el.memo]
+      .forEach(input => input.addEventListener("input", updateCalculation));
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+    });
+
+    el.saveBtn.addEventListener("click", () => {
+      const data = getFormData();
+      if (!data.menuName) {
+        data.menuName = `メニュー ${items.length + 1}`;
+      }
+      items.unshift(data);
+      saveItemsToStorage();
+      renderList();
+      showToast("メニューを保存しました");
+    });
+
+    el.clearFormBtn.addEventListener("click", () => {
+      resetForm();
+      showToast("入力をリセットしました");
+    });
+
+    el.exportCsvBtn.addEventListener("click", exportCsv);
+
+    el.clearAllBtn.addEventListener("click", () => {
+      if (items.length === 0) return;
+      items = [];
+      saveItemsToStorage();
+      renderList();
+      showToast("保存データをすべて削除しました");
+    });
+
+    el.menuList.addEventListener("click", (e) => {
+      const loadIdx = e.target.getAttribute("data-load");
+      const delIdx = e.target.getAttribute("data-delete");
+
+      if (loadIdx !== null) {
+        const target = items[Number(loadIdx)];
+        if (target) {
+          el.menuName.value = target.menuName || "";
+          el.category.value = target.category || "わんちゃんフード・おやつ";
+          el.sellingPrice.value = target.sellingPrice ?? 0;
+          el.rawCost.value = target.rawCost ?? 0;
+          el.yieldRate.value = target.yieldRate ?? 100;
+          el.lossRate.value = target.lossRate ?? 0;
+          el.taxMode.value = target.taxMode || "exempt";
+          el.memo.value = target.memo || "";
+          updateCalculation();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          showToast("フォームに読み込みました");
+        }
+      } else if (delIdx !== null) {
+        items.splice(Number(delIdx), 1);
+        saveItemsToStorage();
+        renderList();
+        showToast("削除しました");
+      }
+    });
+
+    updateCalculation();
+    renderList();
+  </script>
+</body>
+</html>
