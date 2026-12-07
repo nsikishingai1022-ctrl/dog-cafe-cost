@@ -149,6 +149,70 @@
       margin-top: 3px;
     }
 
+    .breakdown-box {
+      background: #fcfaf7;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .breakdown-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .breakdown-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .ingredient-card {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+    }
+
+    .ingredient-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .ingredient-num {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .ingredient-subtotal {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .breakdown-total-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 6px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
     .kpi-box {
       background: #faf7f2;
       border: 1px solid var(--line);
@@ -234,6 +298,17 @@
       cursor: pointer;
     }
 
+    button.small-add {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid #decbb8;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
     button.danger {
       background: #fff;
       color: var(--bad);
@@ -285,6 +360,15 @@
       margin-bottom: 8px;
     }
 
+    .menu-ingredients {
+      background: #faf7f2;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
     .menu-actions {
       display: flex;
       gap: 8px;
@@ -325,7 +409,7 @@
   <div class="wrap">
     <header>
       <h1>🐾 ドッグカフェ 原価・粗利シミュレーター</h1>
-      <p>歩留まり・廃棄ロス・免税事業者向け税込計算に対応</p>
+      <p>1品ごとの原価内訳・歩留まり・廃棄ロス・免税事業者向け税込計算に対応</p>
     </header>
 
     <section class="card">
@@ -362,11 +446,26 @@
         </div>
       </div>
 
+      <div class="breakdown-box">
+        <div class="breakdown-header">
+          <span class="breakdown-title">🧾 原価内訳（1品ずつ入力）</span>
+          <button type="button" class="small-add" id="addIngredientBtn">＋ 1品追加</button>
+        </div>
+        <div class="hint" style="margin-bottom: 8px;">
+          仕入単価（円）÷ 仕入量（g・ml・個など）× 1食使用量 で1食あたりの原価を自動計算します。
+        </div>
+        <div id="ingredientList"></div>
+        <div class="breakdown-total-bar">
+          <span>内訳合計（1食分）</span>
+          <span id="breakdownTotalText">0円</span>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="field">
           <label for="rawCost">仕入原価（1食分・円）</label>
           <input id="rawCost" type="number" inputmode="numeric" min="0" step="1" value="220" />
-          <div class="hint">食材・包材・トッピング等の合計</div>
+          <div class="hint" id="rawCostHint">内訳があると自動反映（直接入力も可）</div>
         </div>
 
         <div class="field">
@@ -441,13 +540,18 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    const STORAGE_KEY = "dog_cafe_cost_simulator_items_v1";
+    const STORAGE_KEY = "dog_cafe_cost_simulator_items_v2";
 
     const PRESETS = {
       dog_plate: {
         menuName: "わんちゃん手作りプレート",
         category: "わんちゃんフード・おやつ",
         sellingPrice: 980,
+        ingredients: [
+          { name: "鶏ささみ", unit: "g", packPrice: 680, packQty: 500, useQty: 80 },
+          { name: "かぼちゃ", unit: "g", packPrice: 300, packQty: 500, useQty: 60 },
+          { name: "にんじん", unit: "g", packPrice: 180, packQty: 300, useQty: 30 }
+        ],
         rawCost: 210,
         yieldRate: 85,
         lossRate: 5,
@@ -458,6 +562,11 @@
         menuName: "ヤギミルクとさつまいものミニケーキ",
         category: "わんちゃんドリンク・ケーキ",
         sellingPrice: 680,
+        ingredients: [
+          { name: "さつまいも", unit: "g", packPrice: 280, packQty: 400, useQty: 100 },
+          { name: "ヤギミルク", unit: "ml", packPrice: 900, packQty: 1000, useQty: 60 },
+          { name: "ケーキカップ", unit: "個", packPrice: 400, packQty: 50, useQty: 1 }
+        ],
         rawCost: 140,
         yieldRate: 90,
         lossRate: 8,
@@ -468,6 +577,11 @@
         menuName: "テラス席の自家製キーマカレーランチ",
         category: "飼い主フード・スイーツ",
         sellingPrice: 1380,
+        ingredients: [
+          { name: "合挽き肉", unit: "g", packPrice: 780, packQty: 500, useQty: 120 },
+          { name: "ごはん", unit: "g", packPrice: 2400, packQty: 5000, useQty: 200 },
+          { name: "スパイス・野菜等", unit: "g", packPrice: 600, packQty: 600, useQty: 100 }
+        ],
         rawCost: 340,
         yieldRate: 92,
         lossRate: 5,
@@ -480,7 +594,11 @@
       menuName: document.getElementById("menuName"),
       category: document.getElementById("category"),
       sellingPrice: document.getElementById("sellingPrice"),
+      addIngredientBtn: document.getElementById("addIngredientBtn"),
+      ingredientList: document.getElementById("ingredientList"),
+      breakdownTotalText: document.getElementById("breakdownTotalText"),
       rawCost: document.getElementById("rawCost"),
+      rawCostHint: document.getElementById("rawCostHint"),
       yieldRate: document.getElementById("yieldRate"),
       lossRate: document.getElementById("lossRate"),
       taxMode: document.getElementById("taxMode"),
@@ -500,6 +618,11 @@
       toast: document.getElementById("toast")
     };
 
+    let currentIngredients = [
+      { name: "鶏むね肉", unit: "g", packPrice: 550, packQty: 1000, useQty: 100 },
+      { name: "野菜・トッピング", unit: "g", packPrice: 400, packQty: 500, useQty: 50 }
+    ];
+    let manualRawCostOverride = false;
     let items = loadItems();
 
     function showToast(msg) {
@@ -529,6 +652,82 @@
       }
     }
 
+    function calcIngredientCost(ing) {
+      const packPrice = Math.max(0, Number(ing.packPrice) || 0);
+      const packQty = Math.max(0.0001, Number(ing.packQty) || 0);
+      const useQty = Math.max(0, Number(ing.useQty) || 0);
+      if (packQty <= 0) return 0;
+      return (packPrice / packQty) * useQty;
+    }
+
+    function calcIngredientsTotal(ingredients) {
+      if (!Array.isArray(ingredients) || ingredients.length === 0) return 0;
+      return ingredients.reduce((sum, ing) => sum + calcIngredientCost(ing), 0);
+    }
+
+    function renderIngredients() {
+      if (currentIngredients.length === 0) {
+        el.ingredientList.innerHTML = `<div class="hint" style="padding: 6px 0;">内訳がありません。「＋ 1品追加」から材料や包材を追加できます。</div>`;
+        el.breakdownTotalText.textContent = "0円";
+        return;
+      }
+
+      el.ingredientList.innerHTML = currentIngredients.map((ing, idx) => {
+        const subCost = calcIngredientCost(ing);
+        return `
+          <div class="ingredient-card" data-ing-idx="${idx}">
+            <div class="ingredient-top">
+              <span class="ingredient-num">内訳 ${idx + 1}</span>
+              <button type="button" class="danger" data-remove-ing="${idx}">削除</button>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>材料・資材名</label>
+                <input type="text" data-ing-field="name" value="${escapeAttr(ing.name || "")}" placeholder="例：鶏ささみ、パック" />
+              </div>
+              <div class="field">
+                <label>単位</label>
+                <input type="text" data-ing-field="unit" value="${escapeAttr(ing.unit || "g")}" placeholder="g / ml / 個" />
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>仕入単価（円）</label>
+                <input type="number" inputmode="numeric" min="0" step="1" data-ing-field="packPrice" value="${ing.packPrice ?? 0}" />
+              </div>
+              <div class="field">
+                <label>仕入量（${escapeHtml(ing.unit || "単位")}）</label>
+                <input type="number" inputmode="decimal" min="0" step="any" data-ing-field="packQty" value="${ing.packQty ?? 100}" />
+              </div>
+            </div>
+            <div class="field" style="margin-bottom: 4px;">
+              <label>1食あたりの使用量（${escapeHtml(ing.unit || "単位")}）</label>
+              <input type="number" inputmode="decimal" min="0" step="any" data-ing-field="useQty" value="${ing.useQty ?? 0}" />
+            </div>
+            <div class="ingredient-subtotal">
+              <span>この1品の原価</span>
+              <span>${formatYen(subCost)}（${subCost.toFixed(1)}円）</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const total = calcIngredientsTotal(currentIngredients);
+      el.breakdownTotalText.textContent = `${formatYen(total)}（${total.toFixed(1)}円）`;
+    }
+
+    function syncRawCostFromIngredients() {
+      if (currentIngredients.length > 0 && !manualRawCostOverride) {
+        const total = calcIngredientsTotal(currentIngredients);
+        el.rawCost.value = Math.round(total);
+        el.rawCostHint.textContent = `内訳合計 ${total.toFixed(1)}円 から自動反映中`;
+      } else if (currentIngredients.length === 0) {
+        el.rawCostHint.textContent = "1食あたりの仕入原価を直接入力できます";
+      } else {
+        el.rawCostHint.textContent = "手動入力中（内訳を変更すると再計算されます）";
+      }
+    }
+
     function getFormData() {
       const sellingPrice = Math.max(0, Number(el.sellingPrice.value) || 0);
       const rawCost = Math.max(0, Number(el.rawCost.value) || 0);
@@ -544,7 +743,8 @@
         yieldRate,
         lossRate,
         taxMode,
-        memo: el.memo.value.trim()
+        memo: el.memo.value.trim(),
+        ingredients: currentIngredients.map(i => ({ ...i }))
       };
     }
 
@@ -579,6 +779,7 @@
     }
 
     function updateCalculation() {
+      syncRawCostFromIngredients();
       const data = getFormData();
       const m = calculateMetrics(data);
 
@@ -615,6 +816,10 @@
         .replace(/"/g, "&quot;");
     }
 
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
     function renderList() {
       el.savedCount.textContent = items.length;
       if (items.length === 0) {
@@ -628,6 +833,11 @@
         const m = calculateMetrics(item);
         const badgeClass = m.costRate <= 30 ? "badge-good" : (m.costRate <= 38 ? "badge-warn" : "badge-bad");
         const badgeText = m.costRate <= 30 ? "適正" : (m.costRate <= 38 ? "注意" : "要見直し");
+        const ingList = Array.isArray(item.ingredients) ? item.ingredients : [];
+        const ingSummary = ingList.length > 0
+          ? ingList.map(i => `${escapeHtml(i.name || "品目")}(${i.useQty || 0}${escapeHtml(i.unit || "")}:${formatYen(calcIngredientCost(i))})`).join(" / ")
+          : "";
+
         return `
           <div class="menu-item">
             <div class="menu-top">
@@ -638,11 +848,12 @@
               <span class="badge ${badgeClass}">${badgeText}</span>
             </div>
             <div class="menu-stats">
+              <span>仕入原価: ${formatYen(item.rawCost)}</span>
               <span>実質原価: ${formatYen(m.effectiveCost)}</span>
               <span>粗利: ${formatYen(m.grossProfit)}</span>
               <span>原価率: ${m.costRate.toFixed(1)}%</span>
-              <span>歩留まり: ${item.yieldRate}% / ロス: ${item.lossRate}%</span>
             </div>
+            ${ingSummary ? `<div class="menu-ingredients">内訳: ${ingSummary}</div>` : ""}
             ${item.memo ? `<div class="hint" style="margin-bottom:8px;">${escapeHtml(item.memo)}</div>` : ""}
             <div class="menu-actions">
               <button type="button" class="secondary" data-load="${idx}">読込</button>
@@ -659,11 +870,14 @@
       el.menuName.value = p.menuName;
       el.category.value = p.category;
       el.sellingPrice.value = p.sellingPrice;
+      currentIngredients = (p.ingredients || []).map(i => ({ ...i }));
+      manualRawCostOverride = false;
       el.rawCost.value = p.rawCost;
       el.yieldRate.value = p.yieldRate;
       el.lossRate.value = p.lossRate;
       el.taxMode.value = p.taxMode;
       el.memo.value = p.memo;
+      renderIngredients();
       updateCalculation();
       showToast("プリセットを読み込みました");
     }
@@ -672,11 +886,16 @@
       el.menuName.value = "";
       el.category.value = "わんちゃんフード・おやつ";
       el.sellingPrice.value = "980";
-      el.rawCost.value = "220";
+      currentIngredients = [
+        { name: "", unit: "g", packPrice: 0, packQty: 100, useQty: 0 }
+      ];
+      manualRawCostOverride = false;
+      el.rawCost.value = "0";
       el.yieldRate.value = "85";
       el.lossRate.value = "5";
       el.taxMode.value = "exempt";
       el.memo.value = "";
+      renderIngredients();
       updateCalculation();
     }
 
@@ -688,10 +907,14 @@
       const headers = [
         "メニュー名", "区分", "販売価格(円)", "仕入原価(円)",
         "歩留まり率(%)", "廃棄ロス率(%)", "税区分",
-        "実質原価(円)", "粗利益額(円)", "原価率(%)", "粗利率(%)", "メモ"
+        "実質原価(円)", "粗利益額(円)", "原価率(%)", "粗利率(%)",
+        "原価内訳", "メモ"
       ];
       const rows = items.map(item => {
         const m = calculateMetrics(item);
+        const ingText = Array.isArray(item.ingredients)
+          ? item.ingredients.map(i => `${i.name || "品目"}:${i.useQty || 0}${i.unit || ""}(${Math.round(calcIngredientCost(i))}円)`).join(" | ")
+          : "";
         return [
           item.menuName,
           item.category,
@@ -704,6 +927,7 @@
           Math.round(m.grossProfit),
           m.costRate.toFixed(1),
           m.profitRate.toFixed(1),
+          ingText,
           item.memo || ""
         ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(",");
       });
@@ -720,7 +944,62 @@
       showToast("CSVを出力しました");
     }
 
-    [el.menuName, el.category, el.sellingPrice, el.rawCost, el.yieldRate, el.lossRate, el.taxMode, el.memo]
+    el.addIngredientBtn.addEventListener("click", () => {
+      currentIngredients.push({ name: "", unit: "g", packPrice: 0, packQty: 100, useQty: 0 });
+      manualRawCostOverride = false;
+      renderIngredients();
+      updateCalculation();
+      showToast("内訳を1品追加しました");
+    });
+
+    el.ingredientList.addEventListener("input", (e) => {
+      const card = e.target.closest(".ingredient-card");
+      if (!card) return;
+      const idx = Number(card.dataset.ingIdx);
+      const field = e.target.dataset.ingField;
+      if (!field || !currentIngredients[idx]) return;
+
+      if (field === "name" || field === "unit") {
+        currentIngredients[idx][field] = e.target.value;
+      } else {
+        currentIngredients[idx][field] = Number(e.target.value) || 0;
+      }
+
+      manualRawCostOverride = false;
+      const subCost = calcIngredientCost(currentIngredients[idx]);
+      const subEl = card.querySelector(".ingredient-subtotal span:last-child");
+      if (subEl) {
+        subEl.textContent = `${formatYen(subCost)}（${subCost.toFixed(1)}円）`;
+      }
+      if (field === "unit") {
+        const labels = card.querySelectorAll(".field label");
+        const u = currentIngredients[idx].unit || "単位";
+        if (labels[3]) labels[3].textContent = `仕入量（${u}）`;
+        if (labels[4]) labels[4].textContent = `1食あたりの使用量（${u}）`;
+      }
+
+      const total = calcIngredientsTotal(currentIngredients);
+      el.breakdownTotalText.textContent = `${formatYen(total)}（${total.toFixed(1)}円）`;
+      updateCalculation();
+    });
+
+    el.ingredientList.addEventListener("click", (e) => {
+      const remIdx = e.target.getAttribute("data-remove-ing");
+      if (remIdx !== null) {
+        currentIngredients.splice(Number(remIdx), 1);
+        manualRawCostOverride = false;
+        renderIngredients();
+        updateCalculation();
+        showToast("内訳を削除しました");
+      }
+    });
+
+    el.rawCost.addEventListener("input", () => {
+      manualRawCostOverride = true;
+      updateCalculation();
+    });
+
+    [el.menuName, el.category, el.sellingPrice, el.yieldRate, el.lossRate, el.taxMode, el.memo]
       .forEach(input => input.addEventListener("input", updateCalculation));
 
     document.querySelectorAll(".preset-btn").forEach(btn => {
@@ -763,11 +1042,16 @@
           el.menuName.value = target.menuName || "";
           el.category.value = target.category || "わんちゃんフード・おやつ";
           el.sellingPrice.value = target.sellingPrice ?? 0;
+          currentIngredients = Array.isArray(target.ingredients)
+            ? target.ingredients.map(i => ({ ...i }))
+            : [];
+          manualRawCostOverride = currentIngredients.length === 0;
           el.rawCost.value = target.rawCost ?? 0;
           el.yieldRate.value = target.yieldRate ?? 100;
           el.lossRate.value = target.lossRate ?? 0;
           el.taxMode.value = target.taxMode || "exempt";
           el.memo.value = target.memo || "";
+          renderIngredients();
           updateCalculation();
           window.scrollTo({ top: 0, behavior: "smooth" });
           showToast("フォームに読み込みました");
@@ -780,6 +1064,7 @@
       }
     });
 
+    renderIngredients();
     updateCalculation();
     renderList();
   </script>
